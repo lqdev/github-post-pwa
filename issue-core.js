@@ -170,22 +170,15 @@
         return { url: raw, hostname: parsed.hostname };
     }
 
-    // Accept one emoji grapheme composed only of Unicode emoji sequence parts. This
-    // covers modifiers, flags, keycaps, VS16 and ZWJ families while rejecting prose.
-    // `Intl.Segmenter` is available in supported modern browsers and Node runtimes.
+    // Unicode's string-valued RGI_Emoji property matches one complete recommended
+    // emoji sequence (including flags, keycaps, modifiers and ZWJ families). Build it
+    // dynamically so engines without Unicode set notation fail closed, not permissive.
+    let RGI_EMOJI_RE = null;
+    try { RGI_EMOJI_RE = new RegExp('^\\p{RGI_Emoji}$', 'v'); } catch { /* older JS engine */ }
+
     function isSingleEmoji(value) {
         const emoji = clean(value);
-        if (!emoji || typeof Intl.Segmenter !== 'function') return false;
-        const segments = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(emoji)];
-        if (segments.length !== 1) return false;
-        const cps = [...emoji];
-        if (!cps.some((char) => /\p{Extended_Pictographic}/u.test(char)
-            || /\p{Regional_Indicator}/u.test(char) || char === '\u20e3')) return false;
-        return cps.every((char) => /\p{Extended_Pictographic}/u.test(char)
-            || /\p{Regional_Indicator}/u.test(char)
-            || /\p{Emoji_Modifier}/u.test(char)
-            || /\p{Emoji_Component}/u.test(char)
-            || char === '\u200d' || char === '\ufe0f' || char === '\ufe0e' || char === '\u20e3');
+        return Boolean(emoji && RGI_EMOJI_RE && RGI_EMOJI_RE.test(emoji));
     }
 
     // Returns the query parameters for the "new issue" link of one post.
