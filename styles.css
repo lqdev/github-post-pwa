@@ -294,6 +294,113 @@ body.page-install {
     display: none !important;
 }
 
+/* Quick reactions use ordinary buttons so they work with touch, keyboard and screen readers. */
+.quick-reaction {
+    margin: 0 0 1.1rem;
+    text-align: left;
+}
+
+.quick-reaction h2 {
+    margin-bottom: 0.55rem;
+    color: #333;
+    font-size: 1.15rem;
+}
+
+.reaction-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.reaction-button,
+.reaction-action {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem 0.7rem;
+    border: 2px solid #d0d7de;
+    border-radius: 8px;
+    background: #fff;
+    color: #24292f;
+    font: inherit;
+    cursor: pointer;
+}
+
+.reaction-button {
+    font-size: 1.3rem;
+}
+
+.reaction-other {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.reaction-button:hover,
+.reaction-action:hover {
+    border-color: #2ea44f;
+    background: #f6f8fa;
+}
+
+.reaction-button:focus-visible,
+.reaction-action:focus-visible,
+#reaction-custom-input:focus-visible {
+    outline: 3px solid #0969da;
+    outline-offset: 2px;
+}
+
+.reaction-custom {
+    margin-top: 0.75rem;
+}
+
+.reaction-custom label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #444;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+#reaction-custom-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.65rem 0.75rem;
+    border: 2px solid #d0d7de;
+    border-radius: 8px;
+    background: #fff;
+    color: #24292f;
+    font: inherit;
+}
+
+.reaction-status {
+    min-height: 1.2rem;
+    margin-top: 0.3rem;
+    color: #b42318;
+    font-size: 0.85rem;
+}
+
+.reaction-custom-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.reaction-action {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.reaction-cancel {
+    color: #57606a;
+}
+
+@media (prefers-color-scheme: dark) {
+    .reaction-button, .reaction-action, #reaction-custom-input {
+        border-color: #484f58;
+        background: #161b22;
+        color: #e6edf3;
+    }
+    .reaction-button:hover, .reaction-action:hover { background: #21262d; }
+}
+
 .follow-panel,
 .response-panel {
     text-align: left;

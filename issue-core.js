@@ -64,6 +64,14 @@
             required: ['url'],
             params: { url: 'url', title: 'url_title' },
         },
+        reaction: {
+            template: 'add-reaction.yml',
+            label: 'reaction',
+            titlePrefix: '[Reaction] ',
+            delivery: 'template',
+            required: ['url', 'reaction'],
+            params: { url: 'url', title: 'url_title', reaction: 'reaction' },
+        },
         note: {
             template: 'post-note.yml',
             label: 'note',
@@ -150,6 +158,29 @@
         return clean(value).split(',').map((tag) => tag.trim()).filter(Boolean).join(',');
     }
 
+    // GitHub issue-form URL fields are plain text; keep the original URL spelling while
+    // rejecting inputs that could target a non-web scheme or carry embedded credentials.
+    function validateReactionUrl(value) {
+        const raw = clean(value);
+        if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return null;
+        let parsed;
+        try { parsed = new URL(raw); } catch { return null; }
+        if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname
+            || parsed.username || parsed.password) return null;
+        return { url: raw, hostname: parsed.hostname };
+    }
+
+    // Unicode's string-valued RGI_Emoji property matches one complete recommended
+    // emoji sequence (including flags, keycaps, modifiers and ZWJ families). Build it
+    // dynamically so engines without Unicode set notation fail closed, not permissive.
+    let RGI_EMOJI_RE = null;
+    try { RGI_EMOJI_RE = new RegExp('^\\p{RGI_Emoji}$', 'v'); } catch { /* older JS engine */ }
+
+    function isSingleEmoji(value) {
+        const emoji = clean(value);
+        return Boolean(emoji && RGI_EMOJI_RE && RGI_EMOJI_RE.test(emoji));
+    }
+
     // Returns the query parameters for the "new issue" link of one post.
     //   'template' types: { template, title, <field id>: value, ... }
     //   'blank' types:    { title, labels, body }
@@ -180,6 +211,11 @@
             if (!values[name]) throw new Error(`Missing ${name} for ${type}`);
         }
 
+        if (type === 'reaction') {
+            if (!validateReactionUrl(values.url)) throw new Error('Enter an absolute HTTP or HTTPS URL without credentials');
+            if (!isSingleEmoji(values.reaction)) throw new Error('Enter one emoji');
+        }
+
         const title = form.titlePrefix + (values.issueTitle || values.title || '');
 
         if (form.delivery === 'template') {
@@ -208,6 +244,13 @@
         return `https://github.com/${TARGET_REPO}/issues/new?${new URLSearchParams(params)}`;
     }
 
+    function reactionIssueTitle(emoji, title, url) {
+        const target = validateReactionUrl(url);
+        if (!target) throw new Error('Enter an absolute HTTP or HTTPS URL without credentials');
+        const label = clean(title).replace(/\s+/gu, ' ') || target.hostname;
+        return [...`${clean(emoji)} ${label}`].slice(0, 180).join('');
+    }
+
     return {
         FORMS,
         MAX_URL_LENGTH,
@@ -217,6 +260,9 @@
         IssueFieldError,
         buildIssue,
         issueUrl,
+        isSingleEmoji,
         normalizeTags,
+        reactionIssueTitle,
+        validateReactionUrl,
     };
 });

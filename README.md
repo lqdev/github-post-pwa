@@ -15,7 +15,7 @@ app store, no backend of its own — just a static PWA hosted on GitHub Pages.
 - **Start from the app**: Open it from your home screen to write a note, post media, or post a link
 - **Edit before you post**: Tweak the title, URL, notes, or tags in the app — your changes carry into the GitHub issue
 - **Nothing to re-select on GitHub**: Response type, RSVP status, and Follow roll are picked in the app and written into the issue
-- **Six post types**: 📝 Note, 📷 Media, 🔖 Bookmark, 💬 Response, ➕ Follow, 📖 Read It Later
+- **Six post types plus quick reactions**: 📝 Note, 📷 Media, 🔖 Bookmark, 💬 Response, ➕ Follow, 📖 Read It Later, and emoji reactions on shared links
 - **Drafts**: A note or media post in progress is saved on the device, so an accidental close does not lose it
 - **Mobile feed picker**: Select a discovered feed, enter one manually, or let the site's GitHub Action discover it
 - **Zero backend**: Static PWA → pre-filled GitHub issue → Action publishes it
@@ -77,7 +77,8 @@ This is a PWA, so you install it from the browser (not an app store).
    - **💬 Response** — reshare, star, reply to, or RSVP to a link (pick which on the next screen)
    - **➕ Follow** — choose a feed and add the site to the blogroll or podroll
    - **📖 Read It Later** — quickly stash a link to read later
-4. GitHub opens a ready-to-submit issue with your final values — just **Create** it
+   - **Quick reaction** — tap ❤️ 😂 🤯 👏 👀 🤔, or choose **Other emoji** and continue with one emoji
+4. GitHub opens a ready-to-submit issue with your final values — review and submit it there
 5. The website's Action takes it from there (PR → merge → live)
 
 ### Starting from the app
@@ -154,6 +155,7 @@ title and tags filled, and you paste the content into its Content box.
 | 💬 Response       | `post-response.yml`  | `[Response]`       | Blank issue  | Response Type, RSVP Status, Target URL, Title, Content, Tags | Type and RSVP status are picked on the Response screen |
 | ➕ Follow         | `follow.yml`         | `[Follow]`         | Blank issue  | Feed URL (optional), Site URL, Title, Roll      | A feed is mandatory; an empty Feed URL asks the site's Action to discover one |
 | 📖 Read It Later  | `add-read-later.yml` | `[Read Later]`     | Styled form  | `url`, `url_title`                             | Clear the Title field → the site auto-fetches the page title; entries auto-expire |
+| 😀 Reaction       | `add-reaction.yml`  | `[Reaction]`       | Styled form  | `url`, `reaction`, optional `url_title`        | One current emoji per URL; GitHub submission confirms the request |
 | 📝 Note           | `post-note.yml`      | `[Note]`           | Styled form  | `post_title`, `content`, `tags`                 | Started from the home screen; needs a title and at least 3 characters of content |
 | 📷 Media          | `post-media.yml`     | `[Media]`          | Blank issue  | Title, Tags, Content and Attachments (caption); Orientation is `None` | The file itself is added on GitHub; the site currently does not apply its Orientation field |
 
@@ -203,13 +205,13 @@ blogroll/podroll entry is written without a feed.
 ```
 /
 ├── index.html      # Home: post-type tiles, plus install instructions when not installed
-├── share.html      # Editable review screen + post-type buttons, Response and Follow panels
+├── share.html      # Editable review screen + post-type buttons, quick reactions, Response and Follow panels
 ├── note.html       # Note screen
 ├── media.html      # Media screen
 ├── app.js          # Install prompt + service worker registration
 ├── issue-core.js   # Post-type registry: turns the entered values into a GitHub "new issue" link
 ├── drafts.js       # Saves a draft on the device while typing
-├── share.js        # Parses the share, prefills editable fields, opens Bookmark / Read It Later
+├── share.js        # Parses the share, prefills editable fields, and opens URL-based issue forms
 ├── response.js     # Response panel: response type and RSVP status
 ├── note.js         # Note screen: validation, drafts, long-note fallback
 ├── media.js        # Media screen: validation, drafts, blank-issue handoff

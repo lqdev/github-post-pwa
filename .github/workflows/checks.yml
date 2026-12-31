@@ -26,4 +26,8 @@ jobs:
         run: node --test
 
       - name: Compare with the website's issue templates
+        # The website reaction PR is still open. Main is checked first; this immutable
+        # candidate commit is used only while add-reaction.yml is absent from main.
+        env:
+          REACTION_TEMPLATE_FALLBACK_REF: 0aca881f36946ebf374b414fef90a7c881ebc8a2
         run: node scripts/check-templates.js
