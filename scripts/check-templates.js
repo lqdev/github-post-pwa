@@ -10,6 +10,7 @@
 const { FORMS, TARGET_REPO } = require('../issue-core.js');
 
 const RAW_BASE = `https://raw.githubusercontent.com/${TARGET_REPO}/main/.github/ISSUE_TEMPLATE`;
+const REACTION_FALLBACK_REF = process.env.REACTION_TEMPLATE_FALLBACK_REF || '';
 
 // The only field types GitHub fills in from a link.
 const PREFILLABLE = ['input', 'textarea'];
@@ -99,16 +100,18 @@ async function main() {
     let failed = false;
 
     for (const [type, form] of Object.entries(FORMS)) {
-        const response = await fetch(`${RAW_BASE}/${form.template}`);
+        const loaded = await loadTemplate(type, form);
+        const response = loaded.response;
         if (!response.ok) {
-            console.error(`✗ ${type}: could not fetch ${form.template} (HTTP ${response.status})`);
+            console.error(`✗ ${type}: could not fetch ${form.template} from main or configured reaction fallback (HTTP ${response.status})`);
             failed = true;
             continue;
         }
 
         const problems = compare(form, parseTemplate(await response.text()));
         if (problems.length === 0) {
-            console.log(`✓ ${type} matches ${form.template}`);
+            const source = loaded.fallback ? ` at fallback ${loaded.fallback}` : '';
+            console.log(`✓ ${type} matches ${form.template}${source}`);
             continue;
         }
 
@@ -123,6 +126,19 @@ async function main() {
     }
 }
 
+// Main remains authoritative. A PWA PR may opt into checking a not-yet-merged reaction
+// form from an immutable website commit, but only when main does not have that form yet.
+async function loadTemplate(type, form, fetchImpl = fetch, fallbackRef = REACTION_FALLBACK_REF) {
+    const mainResponse = await fetchImpl(`${RAW_BASE}/${form.template}`);
+    if (mainResponse.ok || type !== 'reaction' || !fallbackRef) {
+        return { response: mainResponse, fallback: '' };
+    }
+
+    const fallbackUrl = `https://raw.githubusercontent.com/${TARGET_REPO}/${encodeURIComponent(fallbackRef)}/.github/ISSUE_TEMPLATE/${form.template}`;
+    const fallbackResponse = await fetchImpl(fallbackUrl);
+    return { response: fallbackResponse, fallback: fallbackResponse.ok ? fallbackRef : '' };
+}
+
 if (require.main === module) {
     main().catch((error) => {
         console.error(error);
@@ -130,4 +146,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { compare, parseTemplate };
+module.exports = { compare, loadTemplate, parseTemplate };
