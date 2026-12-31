@@ -50,6 +50,15 @@ test('network-first returns a successful network response without using the cach
     assert.equal(response, network);
 });
 
+test('the reaction release upgrades the offline shell and still matches shared URLs by path', () => {
+    const worker = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+    assert.match(worker, /const CACHE_NAME = 'github-post-v10'/);
+    assert.match(worker, /'\/github-post-pwa\/share\.html'/);
+    assert.match(worker, /'\/github-post-pwa\/issue-core\.js'/);
+    assert.match(worker, /'\/github-post-pwa\/styles\.css'/);
+    assert.match(worker, /caches\.match\(event\.request, \{ ignoreSearch: true \}\)/);
+});
+
 test('an HTTP error falls back to the matching cached shell', async () => {
     const cached = new Response('offline shell', { status: 200 });
     const response = await handle(

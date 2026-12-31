@@ -8,9 +8,8 @@
     <title>Choose Post Type</title>
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/webp" href="./icon.webp">
-    <!-- "?v=7": one-time cache-buster. Installs made before v7 serve these files from an old
-         cache, which would mix this page with the previous release's scripts and styles. -->
-    <link rel="stylesheet" href="./styles.css?v=7">
+    <!-- Bump this when the share screen or its shared styles change so installed clients refresh. -->
+    <link rel="stylesheet" href="./styles.css?v=8">
 </head>
 
 <body class="page-share">
@@ -43,6 +42,29 @@
 
         <p class="edit-note">✏️ Edit above, then pick a type. GitHub opens the form prefilled with
             these values — just review and submit (edits made here stick; editing on GitHub can reset).</p>
+
+        <section class="quick-reaction" id="quick-reaction" hidden aria-labelledby="quick-reaction-heading">
+            <h2 id="quick-reaction-heading">Quick reaction</h2>
+            <div class="reaction-presets" aria-label="Reaction choices">
+                <button class="reaction-button" type="button" data-emoji="❤️" aria-label="React with heart">❤️</button>
+                <button class="reaction-button" type="button" data-emoji="😂" aria-label="React with laughing">😂</button>
+                <button class="reaction-button" type="button" data-emoji="🤯" aria-label="React with mind blown">🤯</button>
+                <button class="reaction-button" type="button" data-emoji="👏" aria-label="React with clapping">👏</button>
+                <button class="reaction-button" type="button" data-emoji="👀" aria-label="React with eyes">👀</button>
+                <button class="reaction-button" type="button" data-emoji="🤔" aria-label="React with thinking">🤔</button>
+                <button class="reaction-button reaction-other" id="reaction-other-btn" type="button">+ Other emoji</button>
+            </div>
+            <div class="reaction-custom" id="reaction-custom" hidden>
+                <label for="reaction-custom-input">Your emoji</label>
+                <input id="reaction-custom-input" type="text" inputmode="text" autocomplete="off"
+                    aria-describedby="reaction-custom-status" placeholder="Paste one emoji">
+                <p class="reaction-status" id="reaction-custom-status" aria-live="polite"></p>
+                <div class="reaction-custom-actions">
+                    <button class="reaction-action" id="reaction-continue-btn" type="button">Continue</button>
+                    <button class="reaction-action reaction-cancel" id="reaction-cancel-btn" type="button">Cancel</button>
+                </div>
+            </div>
+        </section>
 
         <div id="post-actions">
             <button class="btn" id="bookmark-btn">
@@ -169,7 +191,7 @@
 
     <script src="./follow-core.js"></script>
     <script src="./issue-core.js"></script>
-    <script src="./share.js?v=7"></script>
+    <script src="./share.js?v=8"></script>
     <script src="./response.js"></script>
     <script src="./follow.js?v=7"></script>
 </body>

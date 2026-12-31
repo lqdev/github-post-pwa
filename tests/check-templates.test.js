@@ -62,3 +62,26 @@ test('renamed fields, changed choices and unfillable fields are reported', () =>
         'field id "missing_id" no longer exists in the template',
     ]);
 });
+
+test('the reaction form contract matches the PWA prefill parameters', () => {
+    const reactionTemplate = `name: "😀 Add a Reaction"
+title: "[Reaction] "
+labels: ["reaction"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: URL
+  - type: input
+    id: reaction
+    attributes:
+      label: Reaction
+  - type: input
+    id: url_title
+    attributes:
+      label: URL Title (Optional)
+`;
+    const template = parseTemplate(reactionTemplate);
+    assert.deepEqual(template.fields.map((field) => field.id), ['url', 'reaction', 'url_title']);
+    assert.deepEqual(compare(FORMS.reaction, template), []);
+});

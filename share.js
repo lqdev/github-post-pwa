@@ -76,6 +76,11 @@ const titleInput = document.getElementById('f-title');
 const urlInput = document.getElementById('f-url');
 const notesInput = document.getElementById('f-notes');
 const tagsInput = document.getElementById('f-tags');
+const reactionPanel = document.getElementById('quick-reaction');
+const reactionCustom = document.getElementById('reaction-custom');
+const reactionInput = document.getElementById('reaction-custom-input');
+const reactionStatus = document.getElementById('reaction-custom-status');
+let reactionSubmitted = false;
 
 // Prefill the editable fields from the parsed share. The user finalises the values here,
 // then just submits on GitHub — so GitHub's form re-seeding can't clobber their edits.
@@ -91,6 +96,16 @@ function renderStatus() {
 }
 
 renderStatus();
+
+function renderQuickReaction() {
+    reactionPanel.hidden = !issueCore.validateReactionUrl(urlInput.value);
+    if (reactionPanel.hidden) {
+        reactionCustom.hidden = true;
+        reactionStatus.textContent = '';
+    }
+}
+
+renderQuickReaction();
 
 // --- Issue creation ---
 
@@ -140,6 +155,55 @@ function requireUrl(url) {
 urlInput.addEventListener('input', () => {
     urlInput.classList.remove('invalid');
     renderStatus();
+    renderQuickReaction();
+});
+
+function react(emoji) {
+    if (reactionSubmitted) return false;
+    const { title, url } = currentValues();
+    const valid = issueCore.validateReactionUrl(url);
+    if (!valid) {
+        reactionStatus.textContent = 'Enter a public HTTP or HTTPS URL first.';
+        urlInput.classList.add('invalid');
+        urlInput.focus();
+        return false;
+    }
+    if (!issueCore.isSingleEmoji(emoji)) {
+        reactionStatus.textContent = 'Enter one emoji.';
+        reactionInput.focus();
+        return false;
+    }
+
+    const values = { url, reaction: emoji, issueTitle: issueCore.reactionIssueTitle(emoji, title, url) };
+    if (title) values.title = title;
+    const opened = openIssue(issueCore.buildIssue('reaction', values));
+    if (opened) {
+        reactionSubmitted = true;
+        document.querySelectorAll('.reaction-button, .reaction-action').forEach((button) => { button.disabled = true; });
+    }
+    return opened;
+}
+
+document.querySelectorAll('.reaction-button[data-emoji]').forEach((button) => {
+    button.addEventListener('click', () => react(button.dataset.emoji));
+});
+
+document.getElementById('reaction-other-btn').addEventListener('click', () => {
+    reactionCustom.hidden = false;
+    reactionStatus.textContent = '';
+    reactionInput.focus();
+});
+
+document.getElementById('reaction-continue-btn').addEventListener('click', () => react(reactionInput.value));
+document.getElementById('reaction-cancel-btn').addEventListener('click', () => {
+    reactionCustom.hidden = true;
+    reactionInput.value = '';
+    reactionStatus.textContent = '';
+    document.getElementById('reaction-other-btn').focus();
+});
+reactionInput.addEventListener('input', () => {
+    reactionStatus.textContent = reactionInput.value.trim() && !issueCore.isSingleEmoji(reactionInput.value)
+        ? 'Use one emoji, without text.' : '';
 });
 
 document.getElementById('bookmark-btn').addEventListener('click', () => {

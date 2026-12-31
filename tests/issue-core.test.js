@@ -7,7 +7,10 @@ const {
     TARGET_REPO,
     buildIssue,
     issueUrl,
+    isSingleEmoji,
     normalizeTags,
+    reactionIssueTitle,
+    validateReactionUrl,
 } = require('../issue-core.js');
 
 // Copied from lqdev/luisquintanilla.me, .github/workflows/process-content-issue.yml.
@@ -124,6 +127,48 @@ test('bookmark and read later still open their styled forms', () => {
             url: 'https://example.com/',
         }
     );
+});
+
+test('reaction handoff keeps the original URL through GitHub query encoding', () => {
+    const target = 'https://example.org/a?x=1&plus=a+b&encoded=%2F#intro';
+    const issue = buildIssue('reaction', {
+        url: target,
+        reaction: '👏🏽',
+        title: 'User supplied title',
+        issueTitle: reactionIssueTitle('👏🏽', 'User supplied title', target),
+    });
+    const parsed = new URL(issueUrl(issue));
+
+    assert.equal(parsed.origin + parsed.pathname, `https://github.com/${TARGET_REPO}/issues/new`);
+    assert.equal(parsed.searchParams.get('template'), 'add-reaction.yml');
+    assert.equal(parsed.searchParams.get('url'), target);
+    assert.equal(parsed.searchParams.get('reaction'), '👏🏽');
+    assert.equal(parsed.searchParams.get('url_title'), 'User supplied title');
+    assert.equal(parsed.searchParams.get('title'), '[Reaction] 👏🏽 User supplied title');
+    assert.equal(parsed.searchParams.get('url').includes('%2F'), true);
+
+    const blankTitle = new URL(issueUrl(buildIssue('reaction', {
+        url: target,
+        reaction: '👏🏽',
+        issueTitle: reactionIssueTitle('👏🏽', '', target),
+    })));
+    assert.equal(blankTitle.searchParams.has('url_title'), false);
+    assert.equal(blankTitle.searchParams.get('url'), target);
+});
+
+test('reaction URL and emoji validation accept the supported Unicode sequences only', () => {
+    for (const emoji of ['❤️', '👏🏽', '🇲🇽', '👨‍👩‍👧', '1️⃣']) {
+        assert.equal(isSingleEmoji(emoji), true, emoji);
+    }
+    for (const emoji of ['', '1', 'A', '👏😂', '👏 great']) {
+        assert.equal(isSingleEmoji(emoji), false, emoji);
+    }
+    for (const url of ['javascript:alert(1)', 'file:///tmp/a', 'https://user:pass@example.org/', 'https://exa\nmple.org/']) {
+        assert.equal(validateReactionUrl(url), null, url);
+    }
+    assert.deepEqual(validateReactionUrl(' https://example.org/a?x=1#part '), {
+        url: 'https://example.org/a?x=1#part', hostname: 'example.org',
+    });
 });
 
 test('a note opens the styled note form with its text boxes filled', () => {

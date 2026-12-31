@@ -1,4 +1,4 @@
-const CACHE_NAME = 'github-post-v9';
+const CACHE_NAME = 'github-post-v10';
 const urlsToCache = [
   '/github-post-pwa/',
   '/github-post-pwa/index.html',

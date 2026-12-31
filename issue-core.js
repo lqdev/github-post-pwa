@@ -64,6 +64,14 @@
             required: ['url'],
             params: { url: 'url', title: 'url_title' },
         },
+        reaction: {
+            template: 'add-reaction.yml',
+            label: 'reaction',
+            titlePrefix: '[Reaction] ',
+            delivery: 'template',
+            required: ['url', 'reaction'],
+            params: { url: 'url', title: 'url_title', reaction: 'reaction' },
+        },
         note: {
             template: 'post-note.yml',
             label: 'note',
@@ -150,6 +158,36 @@
         return clean(value).split(',').map((tag) => tag.trim()).filter(Boolean).join(',');
     }
 
+    // GitHub issue-form URL fields are plain text; keep the original URL spelling while
+    // rejecting inputs that could target a non-web scheme or carry embedded credentials.
+    function validateReactionUrl(value) {
+        const raw = clean(value);
+        if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) return null;
+        let parsed;
+        try { parsed = new URL(raw); } catch { return null; }
+        if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname
+            || parsed.username || parsed.password) return null;
+        return { url: raw, hostname: parsed.hostname };
+    }
+
+    // Accept one emoji grapheme composed only of Unicode emoji sequence parts. This
+    // covers modifiers, flags, keycaps, VS16 and ZWJ families while rejecting prose.
+    // `Intl.Segmenter` is available in supported modern browsers and Node runtimes.
+    function isSingleEmoji(value) {
+        const emoji = clean(value);
+        if (!emoji || typeof Intl.Segmenter !== 'function') return false;
+        const segments = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(emoji)];
+        if (segments.length !== 1) return false;
+        const cps = [...emoji];
+        if (!cps.some((char) => /\p{Extended_Pictographic}/u.test(char)
+            || /\p{Regional_Indicator}/u.test(char) || char === '\u20e3')) return false;
+        return cps.every((char) => /\p{Extended_Pictographic}/u.test(char)
+            || /\p{Regional_Indicator}/u.test(char)
+            || /\p{Emoji_Modifier}/u.test(char)
+            || /\p{Emoji_Component}/u.test(char)
+            || char === '\u200d' || char === '\ufe0f' || char === '\ufe0e' || char === '\u20e3');
+    }
+
     // Returns the query parameters for the "new issue" link of one post.
     //   'template' types: { template, title, <field id>: value, ... }
     //   'blank' types:    { title, labels, body }
@@ -180,6 +218,11 @@
             if (!values[name]) throw new Error(`Missing ${name} for ${type}`);
         }
 
+        if (type === 'reaction') {
+            if (!validateReactionUrl(values.url)) throw new Error('Enter an absolute HTTP or HTTPS URL without credentials');
+            if (!isSingleEmoji(values.reaction)) throw new Error('Enter one emoji');
+        }
+
         const title = form.titlePrefix + (values.issueTitle || values.title || '');
 
         if (form.delivery === 'template') {
@@ -208,6 +251,13 @@
         return `https://github.com/${TARGET_REPO}/issues/new?${new URLSearchParams(params)}`;
     }
 
+    function reactionIssueTitle(emoji, title, url) {
+        const target = validateReactionUrl(url);
+        if (!target) throw new Error('Enter an absolute HTTP or HTTPS URL without credentials');
+        const label = clean(title).replace(/\s+/gu, ' ') || target.hostname;
+        return [...`${clean(emoji)} ${label}`].slice(0, 180).join('');
+    }
+
     return {
         FORMS,
         MAX_URL_LENGTH,
@@ -217,6 +267,9 @@
         IssueFieldError,
         buildIssue,
         issueUrl,
+        isSingleEmoji,
         normalizeTags,
+        reactionIssueTitle,
+        validateReactionUrl,
     };
 });
