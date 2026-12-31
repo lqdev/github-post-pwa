@@ -393,14 +393,12 @@ body.page-install {
 }
 
 @media (prefers-color-scheme: dark) {
-    .quick-reaction h2 { color: #e6edf3; }
     .reaction-button, .reaction-action, #reaction-custom-input {
         border-color: #484f58;
         background: #161b22;
         color: #e6edf3;
     }
     .reaction-button:hover, .reaction-action:hover { background: #21262d; }
-    .reaction-custom label { color: #c9d1d9; }
 }
 
 .follow-panel,

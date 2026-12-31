@@ -46,7 +46,12 @@ function loadShare({ title = 'A title', url = 'https://example.org/a?x=1&y=2#int
         getElementById: (id) => element(id),
         querySelectorAll: (selector) => selector === '.reaction-button[data-emoji]' ? presets : controls,
     };
-    const window = { location, IssueCore };
+    const window = {
+        location,
+        IssueCore,
+        listeners: {},
+        addEventListener(type, handler) { this.listeners[type] = handler; },
+    };
     vm.runInNewContext(fs.readFileSync(require.resolve('../share.js'), 'utf8'), {
         window, document, URLSearchParams, console, Intl, URL, issueCore: IssueCore,
     });
@@ -92,6 +97,21 @@ test('custom reaction has inline validation, explicit continue and cancel', () =
     canceled.elements.get('reaction-cancel-btn').click();
     assert.equal(canceled.elements.get('reaction-custom').hidden, true);
     assert.equal(canceled.location.href, '');
+});
+
+test('a back-forward cache restore re-enables reaction controls for another attempt', () => {
+    const { presets, location, window } = loadShare();
+    presets[0].click();
+    const controls = [...presets];
+    assert.ok(controls.every((button) => button.disabled));
+
+    window.listeners.pageshow({ persisted: false });
+    assert.ok(controls.every((button) => button.disabled));
+
+    window.listeners.pageshow({ persisted: true });
+    assert.ok(controls.every((button) => !button.disabled));
+    presets[1].click();
+    assert.equal(new URL(location.href).searchParams.get('reaction'), '😂');
 });
 
 test('quick reaction stays hidden until the current URL is absolute HTTP or HTTPS', () => {

@@ -188,6 +188,12 @@ document.querySelectorAll('.reaction-button[data-emoji]').forEach((button) => {
     button.addEventListener('click', () => react(button.dataset.emoji));
 });
 
+window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    reactionSubmitted = false;
+    document.querySelectorAll('.reaction-button, .reaction-action').forEach((button) => { button.disabled = false; });
+});
+
 document.getElementById('reaction-other-btn').addEventListener('click', () => {
     reactionCustom.hidden = false;
     reactionStatus.textContent = '';
